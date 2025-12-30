@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <title>Web JSON 資料載入與顯示</title>
+    <style>
+        /* CSS 樣式：美化顯示效果 */
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; padding: 20px; background-color: #f4f4f9; }
+        h1 { color: #007bff; border-bottom: 2px solid #ccc; padding-bottom: 10px; }
+        #data-container { margin-top: 20px; background-color: #fff; padding: 15px; border-radius: 8px; box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1); }
+        table { border-collapse: collapse; width: 100%; margin-top: 15px; }
+        th, td { 
+            border: 1px solid #ddd; 
+            padding: 12px; 
+            text-align: left; 
+        }
+        th { 
+            background-color: #007bff; 
+            color: white; 
+        }
+        .loading { color: #555; }
+        .error { color: red; font-weight: bold; }
+    </style>
+</head>
+<body>
+
+    <h1>Web 資料庫 (JSON API) 檢視器</h1>
+    <p>請確保下方的 JSON 網址支援 CORS (跨來源存取)，否則瀏覽器將會阻止讀取。</p>
+
+    <div id="data-container">
+        <div id="data-display" class="loading">正在嘗試從 Web 伺服器載入 JSON 資料...</div>
+    </div>
+
+    <script>
+        // ===================================================================
+        // 📌 第 1 步：設定 JSON API 的網址
+        // 請將此處的網址替換為您要載入的 Web 上的 JSON 檔案網址
+        // ===================================================================
+        //const webApiUrl = 'https://danwebstudio.github.io/danwebstudio/data.json'; // 範例：一個公開的 JSON API
+		const webApiUrl = 'file://192.168.1.50\SE.Public\USB\USB_Tools\SortAP\OnCardSorting\BB_table\test\public\test.json'; // 範例：一個公開的 JSON API
+        const displayElement = document.getElementById('data-display');
+
+        // 使用 fetch API 載入網路上的 JSON 檔案
+        fetch(webApiUrl)
+            .then(response => {
+                // 檢查 HTTP 狀態碼是否為成功 (200-299)
+                if (!response.ok) {
+                    throw new Error(`無法載入資料。HTTP 錯誤: ${response.status}`);
+                }
+                // 將回應內容解析為 JSON 物件
+                return response.json();
+            })
+            .then(data => {
+                // 成功取得資料後，將其轉換為 HTML 表格
+                displayElement.classList.remove('loading');
+                
+                if (!Array.isArray(data) || data.length === 0) {
+                    displayElement.innerHTML = '<p class="error">JSON 檔案內容為空或非陣列格式。</p>';
+                    return;
+                }
+
+                // 取得所有標題 (使用 JSON 中第一個物件的所有 key)
+                // 這裡只取前四個簡單欄位作為範例
+                const headers = Object.keys(data[0]).slice(0, 4);
+
+                let htmlContent = '<table>';
+                
+                // 建立表格標題列
+                htmlContent += '<thead><tr>';
+                headers.forEach(header => {
+                    htmlContent += `<th>${header}</th>`;
+                });
+                htmlContent += '</tr></thead>';
+
+                // 建立表格內容列
+                htmlContent += '<tbody>';
+                data.forEach(item => {
+                    htmlContent += '<tr>';
+                    headers.forEach(header => {
+                        htmlContent += `<td>${item[header] !== undefined ? item[header] : ''}</td>`;
+                    });
+                    htmlContent += '</tr>';
+                });
+                htmlContent += '</tbody></table>';
+
+                displayElement.innerHTML = htmlContent;
+            })
+            .catch(error => {
+                // 處理網路錯誤或 CORS 限制錯誤
+                displayElement.classList.remove('loading');
+                displayElement.innerHTML = `<p class="error">載入失敗！錯誤訊息: ${error.message}</p>
+                                            <p><strong>請檢查：</strong> 1. 網址是否正確。 2. 該網址是否允許您的網頁進行 CORS (跨來源) 存取。</p>`;
+            });
+    </script>
+
+</body>
+</html>
